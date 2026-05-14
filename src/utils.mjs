@@ -23,6 +23,10 @@ export function resolveCodexHome(codexHome) {
   return path.resolve(expandHome(codexHome || defaultHome));
 }
 
+export function resolveUserPath(inputPath) {
+  return path.resolve(expandHome(inputPath));
+}
+
 export async function readJson(filePath) {
   const source = await fs.readFile(filePath, "utf8");
   return JSON.parse(source);
@@ -163,4 +167,20 @@ export function parseInteger(value, fallback = 0) {
 
 export function safeArray(value) {
   return Array.isArray(value) ? value : [];
+}
+
+export function isSamePath(leftPath, rightPath) {
+  if (!leftPath || !rightPath) {
+    return false;
+  }
+
+  return (
+    normalizeComparablePath(resolveUserPath(leftPath)) ===
+    normalizeComparablePath(resolveUserPath(rightPath))
+  );
+}
+
+function normalizeComparablePath(inputPath) {
+  const normalized = path.normalize(inputPath);
+  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
 }

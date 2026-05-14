@@ -46,6 +46,14 @@ codex-session-exporter install skill
 codex-session-exporter list --limit 10
 ```
 
+列出某个工作目录下的会话：
+
+```bash
+codex-session-portability list --cwd ~/my_workspace
+```
+
+使用 `--cwd` 且不指定 `--limit` 时，会显示所有匹配的会话。
+
 导出 Markdown：
 
 ```bash
@@ -115,6 +123,14 @@ List recent sessions:
 codex-session-exporter list --limit 10
 ```
 
+List sessions from one exact workspace:
+
+```bash
+codex-session-portability list --cwd ~/my_workspace
+```
+
+When `--cwd` is used without `--limit`, all matching sessions are shown.
+
 Export one session to Markdown:
 
 ```bash
@@ -171,6 +187,14 @@ List recent sessions:
 ```bash
 codex-session-exporter list --limit 20
 ```
+
+List sessions from one working directory:
+
+```bash
+codex-session-portability list --cwd ~/my_workspace
+```
+
+When `--cwd` is used without `--limit`, all matching sessions are shown.
 
 Inspect one session:
 
