@@ -116,7 +116,7 @@ Codex 会把会话保存在本地，但目前没有一个公开、现成的工�
 codex-session-exporter list --limit 20
 ```
 
-列出某个工作目录及其子目录下的会话：
+列出某个工作目录下的会话：
 
 ```bash
 codex-session-portability list --cwd ~/my_workspace

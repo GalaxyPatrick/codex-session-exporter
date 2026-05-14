@@ -46,7 +46,7 @@ codex-session-exporter install skill
 codex-session-exporter list --limit 10
 ```
 
-列出某个工作目录及其子目录下的会话：
+列出某个工作目录下的会话：
 
 ```bash
 codex-session-portability list --cwd ~/my_workspace
@@ -123,7 +123,7 @@ List recent sessions:
 codex-session-exporter list --limit 10
 ```
 
-List sessions from a workspace and its child directories:
+List sessions from one exact workspace:
 
 ```bash
 codex-session-portability list --cwd ~/my_workspace

@@ -4,7 +4,7 @@ import path from "node:path";
 import { openDatabase } from "./sqlite.mjs";
 import {
   fromIsoToEpochSeconds,
-  isPathWithin,
+  isSamePath,
   normalizeWhitespace,
   parseInteger,
   readJsonl,
@@ -56,7 +56,7 @@ export async function listSessions({ codexHome, cwd, limit, query = "" } = {}) {
 
   return summaries
     .filter((summary) => {
-      if (cwdFilter && !isPathWithin(summary.cwd, cwdFilter)) {
+      if (cwdFilter && !isSamePath(summary.cwd, cwdFilter)) {
         return false;
       }
 

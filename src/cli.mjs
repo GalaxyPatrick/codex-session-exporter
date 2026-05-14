@@ -325,7 +325,7 @@ Options:
   -o, --output       Write exports to a specific path
   -q, --query        Filter list results
       --limit        Max rows for list. With --cwd, omitted means all matches
-      --cwd          Filter list results to sessions from this path or its children
+      --cwd          Filter list results to sessions from this exact path
       --json         Print JSON for list
       --codex-home   Override Codex home. Default: ~/.codex
       --target-cwd   Replace imported thread cwd with one exact path

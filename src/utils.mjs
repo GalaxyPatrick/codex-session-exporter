@@ -169,16 +169,15 @@ export function safeArray(value) {
   return Array.isArray(value) ? value : [];
 }
 
-export function isPathWithin(candidatePath, rootPath) {
-  if (!candidatePath || !rootPath) {
+export function isSamePath(leftPath, rightPath) {
+  if (!leftPath || !rightPath) {
     return false;
   }
 
-  const candidate = normalizeComparablePath(resolveUserPath(candidatePath));
-  const root = normalizeComparablePath(resolveUserPath(rootPath));
-  const relative = path.relative(root, candidate);
-
-  return relative === "" || (relative && !relative.startsWith("..") && !path.isAbsolute(relative));
+  return (
+    normalizeComparablePath(resolveUserPath(leftPath)) ===
+    normalizeComparablePath(resolveUserPath(rightPath))
+  );
 }
 
 function normalizeComparablePath(inputPath) {
