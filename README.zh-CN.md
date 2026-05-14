@@ -51,6 +51,14 @@ codex-session-exporter install skill
 codex-session-exporter list --limit 10
 ```
 
+按工作目录筛选会话：
+
+```bash
+codex-session-portability list --cwd ~/my_workspace
+```
+
+使用 `--cwd` 且不指定 `--limit` 时，会显示所有匹配的会话。
+
 导出某个会话为 Markdown：
 
 ```bash
@@ -107,6 +115,14 @@ Codex 会把会话保存在本地，但目前没有一个公开、现成的工�
 ```bash
 codex-session-exporter list --limit 20
 ```
+
+列出某个工作目录及其子目录下的会话：
+
+```bash
+codex-session-portability list --cwd ~/my_workspace
+```
+
+使用 `--cwd` 且不指定 `--limit` 时，会显示所有匹配的会话。
 
 查看某个会话：
 

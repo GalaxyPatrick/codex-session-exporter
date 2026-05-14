@@ -4,6 +4,7 @@ import path from "node:path";
 import { openDatabase } from "./sqlite.mjs";
 import {
   fromIsoToEpochSeconds,
+  isPathWithin,
   normalizeWhitespace,
   parseInteger,
   readJsonl,
@@ -22,8 +23,9 @@ const SESSION_ID_PATTERN =
 const SESSION_FILE_ID_PATTERN =
   /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
 
-export async function listSessions({ codexHome, limit = 20, query = "" } = {}) {
+export async function listSessions({ codexHome, cwd, limit, query = "" } = {}) {
   const codexRoot = resolveCodexHome(codexHome);
+  const effectiveLimit = limit === undefined ? (cwd ? Number.POSITIVE_INFINITY : 20) : limit;
   const [threadRecords, indexRecords] = await Promise.all([
     loadThreadRecords(codexRoot),
     loadSessionIndexRecords(codexRoot),
@@ -44,9 +46,20 @@ export async function listSessions({ codexHome, limit = 20, query = "" } = {}) {
     }
   }
 
+  let summaries = Array.from(summariesById.values());
   const loweredQuery = query.trim().toLowerCase();
-  const summaries = Array.from(summariesById.values())
+  const cwdFilter = String(cwd || "").trim();
+
+  if (cwdFilter) {
+    summaries = await hydrateMissingSummaryCwds(codexRoot, summaries);
+  }
+
+  return summaries
     .filter((summary) => {
+      if (cwdFilter && !isPathWithin(summary.cwd, cwdFilter)) {
+        return false;
+      }
+
       if (!loweredQuery) {
         return true;
       }
@@ -61,9 +74,8 @@ export async function listSessions({ codexHome, limit = 20, query = "" } = {}) {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(loweredQuery));
     })
-    .sort((left, right) => right.updatedAtSort - left.updatedAtSort);
-
-  return summaries.slice(0, limit);
+    .sort((left, right) => right.updatedAtSort - left.updatedAtSort)
+    .slice(0, effectiveLimit);
 }
 
 export async function inspectSession(requestedId, { codexHome } = {}) {
@@ -331,6 +343,45 @@ function buildSessionSummary(threadRecord, indexRecord) {
   };
 }
 
+async function hydrateMissingSummaryCwds(codexRoot, summaries) {
+  const missingCwd = summaries.filter((summary) => !summary.cwd && summary.id);
+
+  try {
+    const filesById = await findAllSessionFiles(codexRoot);
+    const hydratedById = new Map(
+      await Promise.all(
+        missingCwd.map(async (summary) => {
+          const filePaths = filesById.get(summary.id) || [];
+
+          if (filePaths.length !== 1) {
+            return [summary.id, summary];
+          }
+
+          const cwd = await readSessionMetaCwd(filePaths[0]);
+
+          return [summary.id, cwd ? { ...summary, cwd } : summary];
+        }),
+      ),
+    );
+
+    return summaries.map((summary) => hydratedById.get(summary.id) || summary);
+  } catch {
+    return summaries;
+  }
+}
+
+async function readSessionMetaCwd(filePath) {
+  try {
+    const parsed = await readJsonl(filePath);
+    const sessionMeta = parsed.records.find((entry) => entry.record.type === "session_meta")?.record
+      ?.payload;
+
+    return sessionMeta?.cwd || "";
+  } catch {
+    return "";
+  }
+}
+
 function resolveRequestedSessionId(requestedId, knownIds) {
   if (knownIds.includes(requestedId)) {
     return requestedId;
@@ -393,11 +444,18 @@ async function resolveSessionFile(codexRoot, sessionId, threadRecord) {
 }
 
 async function findSessionFiles(codexRoot, requestedId) {
+  const allMatches = await findAllSessionFiles(codexRoot);
+  return Array.from(allMatches.entries())
+    .filter(([sessionId]) => sessionId === requestedId || sessionId.startsWith(requestedId))
+    .flatMap(([id, filePaths]) => filePaths.map((filePath) => ({ filePath, id })));
+}
+
+async function findAllSessionFiles(codexRoot) {
   const roots = [
     path.join(codexRoot, "sessions"),
     path.join(codexRoot, "archived_sessions"),
   ];
-  const matches = [];
+  const matchesById = new Map();
 
   for (const rootDirectory of roots) {
     const files = await walkFiles(rootDirectory);
@@ -411,13 +469,15 @@ async function findSessionFiles(codexRoot, requestedId) {
 
       const sessionId = match[1];
 
-      if (sessionId === requestedId || sessionId.startsWith(requestedId)) {
-        matches.push({ filePath, id: sessionId });
+      if (!matchesById.has(sessionId)) {
+        matchesById.set(sessionId, []);
       }
+
+      matchesById.get(sessionId).push(filePath);
     }
   }
 
-  return matches;
+  return matchesById;
 }
 
 async function walkFiles(rootDirectory) {

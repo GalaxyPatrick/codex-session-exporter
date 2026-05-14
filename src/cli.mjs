@@ -40,7 +40,11 @@ export async function main(args = process.argv.slice(2)) {
 
 async function runList(args) {
   const options = parseOptions(args);
-  const limit = options.limit ? Number.parseInt(options.limit, 10) : 20;
+  const limit = options.limit
+    ? Number.parseInt(options.limit, 10)
+    : options.cwd
+      ? Number.POSITIVE_INFINITY
+      : 20;
 
   if (Number.isNaN(limit) || limit <= 0) {
     throw new Error("--limit must be a positive integer.");
@@ -48,6 +52,7 @@ async function runList(args) {
 
   const sessions = await listSessions({
     codexHome: options.codexHome,
+    cwd: options.cwd,
     limit,
     query: options.query || "",
   });
@@ -239,6 +244,23 @@ function parseOptions(args) {
       continue;
     }
 
+    if (arg === "--cwd") {
+      const value = args[index + 1];
+
+      if (!value) {
+        throw new Error("Missing value for --cwd.");
+      }
+
+      options.cwd = value;
+      index += 1;
+      continue;
+    }
+
+    if (arg.startsWith("--cwd=")) {
+      options.cwd = arg.slice("--cwd=".length);
+      continue;
+    }
+
     if (arg === "--target-cwd") {
       const value = args[index + 1];
 
@@ -290,7 +312,7 @@ function printHelp() {
   console.log(`Codex Session Exporter
 
 Usage:
-  codex-session-exporter list [--limit 20] [--query keyword] [--json]
+  codex-session-exporter list [--limit 20] [--query keyword] [--cwd ~/workspace] [--json]
   codex-session-exporter inspect <session-id> [--codex-home ~/.codex]
   codex-session-exporter export md <session-id> [--output ./exports/session.md]
   codex-session-exporter export html <session-id> [--output ./exports/session.html]
@@ -302,7 +324,8 @@ Usage:
 Options:
   -o, --output       Write exports to a specific path
   -q, --query        Filter list results
-      --limit        Max rows for list
+      --limit        Max rows for list. With --cwd, omitted means all matches
+      --cwd          Filter list results to sessions from this path or its children
       --json         Print JSON for list
       --codex-home   Override Codex home. Default: ~/.codex
       --target-cwd   Replace imported thread cwd with one exact path
